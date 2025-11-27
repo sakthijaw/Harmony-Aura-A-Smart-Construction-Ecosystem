@@ -1,0 +1,874 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>HarmonyAura</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <link
+    href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+    rel="stylesheet"
+  >
+  <link
+    rel="stylesheet"
+    href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"
+  >
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  >
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+
+  <style>
+    body {
+      font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background-color: #f4f6fa;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    .top-bar {
+      background: #ffffff;
+      border-radius: 20px;
+      padding: 16px 22px;
+      box-shadow: 0 4px 18px rgba(15, 23, 42, 0.07);
+      margin-top: 16px;
+      margin-bottom: 16px;
+      transition: background-color 0.25s ease, box-shadow 0.25s ease;
+    }
+    .logo-circle {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #4b6bfb, #7b5cff);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-weight: 700;
+      font-size: 20px;
+      margin-right: 12px;
+    }
+    .top-title {
+      font-size: 20px;
+      font-weight: 700;
+      margin-bottom: 3px;
+    }
+    .top-subtitle {
+      font-size: 12px;
+      color: #6b7280;
+    }
+    .chip {
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 11px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+    .chip-live {
+      background: #ecfdf5;
+      color: #15803d;
+      animation: liveBlink 1s infinite;
+      box-shadow: 0 0 8px rgba(16,185,129,0.5);
+    }
+    .chip-count { background: #e0f2fe; color: #0369a1; }
+    .chip-time { background: #eef2ff; color: #4338ca; }
+    .chip-alert { background: #fef2f2; color: #b91c1c; }
+    .chip-insights { background: #111827; color: #f9fafb; cursor: pointer; }
+
+    .upload-card {
+      border-radius: 16px;
+      background: #ffffff;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+      padding: 14px 18px;
+      transition: background-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .alerts-box {
+      border-radius: 16px;
+      background: #fff4f4;
+      border: 1px solid #fecaca;
+      padding: 14px 18px;
+      margin-top: 12px;
+      transition: background-color 0.25s ease, border-color 0.25s ease;
+    }
+    .alert-title {
+      font-weight: 600;
+      font-size: 14px;
+      color: #b91c1c;
+      margin-bottom: 4px;
+    }
+    .alert-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #ffffff;
+      border-radius: 12px;
+      padding: 8px 10px;
+      font-size: 13px;
+      margin-top: 6px;
+      border: 1px solid #fed7d7;
+      animation: fadeInUp 0.35s ease-out;
+    }
+    .alert-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: #b91c1c;
+    }
+
+    .worker-card {
+      background: #ffffff;
+      border-radius: 18px;
+      padding: 18px 18px 14px 18px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+      border-top: 10px solid #d4d4d4;
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.16s ease-out, box-shadow 0.16s ease-out, background-color 0.25s ease;
+      animation: fadeInUp 0.35s ease-out;
+      cursor: pointer;
+    }
+    .worker-card-safe { border-top-color: #22c55e !important; }
+    .worker-card-tired { border-top-color: #f97316 !important; }
+    .worker-card-risky {
+      border-top-color: #ef4444 !important;
+      animation: fadeInUp 0.35s ease-out, dangerPulse 1s infinite;
+    }
+
+    .worker-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.12);
+    }
+
+    .avatar {
+      width: 46px;
+      height: 46px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 16px;
+      color: #ffffff;
+      flex-shrink: 0;
+      transition: transform 0.16s ease-out;
+    }
+    .avatar-safe { background: #22c55e; }
+    .avatar-tired { background: #fb923c; }
+    .avatar-risky { background: #ef4444; }
+
+    .worker-card:hover .avatar {
+      transform: translateY(-2px);
+    }
+
+    .worker-name { font-size: 16px; font-weight: 700; }
+    .worker-role { font-size: 12px; color: #6b7280; }
+
+    .status-pill {
+      border-radius: 999px;
+      font-size: 11px;
+      padding: 4px 9px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .status-safe { background: #ecfdf3; color: #166534; }
+    .status-tired { background: #fff7ed; color: #9a3412; }
+    .status-risky { background: #fef2f2; color: #b91c1c; }
+
+    .metrics-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 12px;
+      margin-bottom: 10px;
+    }
+    .metric-box {
+      flex: 1;
+      background: #f9fafb;
+      border-radius: 12px;
+      padding: 8px 10px;
+      text-align: center;
+    }
+    .metric-value {
+      font-size: 18px;
+      font-weight: 700;
+    }
+    .metric-label {
+      font-size: 11px;
+      color: #6b7280;
+    }
+
+    .worker-footer {
+      font-size: 11px;
+      color: #6b7280;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .pagination-container { margin-top: 12px; }
+
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes liveBlink {
+      0% { opacity: 1; box-shadow: 0 0 8px rgba(16,185,129,0.6); }
+      50% { opacity: 0.4; box-shadow: 0 0 2px rgba(16,185,129,0.2); }
+      100% { opacity: 1; box-shadow: 0 0 8px rgba(16,185,129,0.6); }
+    }
+
+    @keyframes dangerPulse {
+      0%   { box-shadow: 0 0 0px rgba(239,68,68,0.4); transform: translateY(0) scale(1); }
+      50%  { box-shadow: 0 0 18px rgba(239,68,68,0.9); transform: translateY(-2px) scale(1.02); }
+      100% { box-shadow: 0 0 0px rgba(239,68,68,0.4); transform: translateY(0) scale(1); }
+    }
+
+    /* Offcanvas (sidebar) custom tweaks */
+    .offcanvas-end { width: 380px; }
+    .offcanvas-title { font-size: 16px; font-weight: 700; }
+    .insights-section-title {
+      font-size: 13px;
+      font-weight: 600;
+      margin-top: 8px;
+      margin-bottom: 4px;
+    }
+    .badge-pill {
+      border-radius: 999px;
+      padding: 4px 8px;
+      font-size: 11px;
+    }
+    .offcanvas-body {
+      animation: slideFade 0.5s ease-out;
+    }
+    @keyframes slideFade {
+      from { opacity: 0; transform: translateX(40px); }
+      to   { opacity: 1; transform: translateX(0); }
+    }
+
+    /* DARK MODE */
+    body.dark {
+      background-color: #0f172a;
+      color: #e2e8f0;
+    }
+    body.dark .top-bar {
+      background: #1e293b;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+    }
+    body.dark .upload-card,
+    body.dark .alerts-box,
+    body.dark .worker-card {
+      background: #1e293b;
+      color: #e2e8f0;
+      border-color: #334155 !important;
+    }
+    body.dark .alerts-box {
+      background: #33191a;
+      border-color: #7f1d1d;
+    }
+    body.dark .alert-row {
+      background: #334155;
+      color: #f87171;
+      border-color: #7f1d1d;
+    }
+    body.dark .metric-box {
+      background: #0f172a;
+    }
+    body.dark .worker-role,
+    body.dark .worker-footer,
+    body.dark .metric-label {
+      color: #9ca3af;
+    }
+    body.dark .offcanvas {
+      background-color: #1e293b;
+      color: #e2e8f0;
+    }
+    body.dark .badge-pill {
+      background: #0f172a !important;
+      color: #e2e8f0 !important;
+    }
+    body.dark .chip-insights {
+      background: #f9fafb;
+      color: #111827;
+    }
+  </style>
+</head>
+<body>
+  <div class="container my-3">
+
+    <div class="top-bar d-flex flex-wrap justify-content-between align-items-center">
+      <div class="d-flex align-items-center">
+        
+        <div>
+          <div class="top-title">HarmonyAura</div>
+          <div class="top-subtitle">An AI powered live monitoring system</div>
+        </div>
+      </div>
+      <div class="d-flex flex-wrap align-items-center gap-2 mt-2 mt-md-0">
+        <div class="chip chip-live"><i class="fa-solid fa-circle"></i> Live</div>
+        <div class="chip chip-count" id="workersActiveChip">👷 0 workers</div>
+        <div class="chip chip-time" id="timeChip">⏰ --:--:--</div>
+        <div class="chip chip-alert" id="alertsChip">⚠ 0 alerts</div>
+        <div
+          class="chip chip-insights"
+          data-bs-toggle="offcanvas"
+          data-bs-target="#insightsPanel"
+        >
+          <i class="fa-solid fa-chart-simple"></i> Insights
+        </div>
+        <button id="streamBtn" class="btn btn-outline-secondary btn-sm">
+          <i class="fa-solid fa-wifi"></i> Simulate Live
+        </button>
+        <button id="themeToggleBtn" class="btn btn-dark btn-sm">
+          <i class="fa-solid fa-moon"></i>
+        </button>
+      </div>
+    </div>
+
+    <div class="row g-3">
+      <div class="col-lg-4">
+        <div class="upload-card">
+          <div class="fw-semibold mb-2"><i class="fa-solid fa-file-csv me-2"></i>Upload data</div>
+          <div class="d-flex flex-wrap align-items-center gap-2">
+            <input type="file" id="fileInput" accept=".csv" class="form-control form-control-sm" style="max-width: 260px;">
+            <button id="analyzeBtn" class="btn btn-primary btn-sm">
+              <i class="fa-solid fa-play me-1"></i>Analyze
+            </button>
+          </div>
+          <div id="statusText" class="small text-muted mt-1"></div>
+        </div>
+
+        <div class="alerts-box mt-3">
+          <div class="d-flex justify-content-between align-items-center">
+            <div class="alert-title">🔔 Safety alerts</div>
+            <button id="pdfBtn" class="btn btn-outline-danger btn-sm">
+              <i class="fa-solid fa-file-pdf"></i> PDF
+            </button>
+          </div>
+          <div id="alertList">
+            <div class="alert-row">
+              <div class="alert-left">
+                <i class="fa-solid fa-circle-info"></i>
+                No data yet – upload a CSV to see alerts.
+              </div>
+              <div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-8">
+        <div id="workersContainer" class="row g-3"></div>
+        <div id="noWorkersText" class="text-muted small mt-2">
+          Upload your CSV to see worker cards (10 per page).
+        </div>
+
+        <div id="paginationContainer" class="pagination-container mt-2 d-flex justify-content-center"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="offcanvas offcanvas-end" tabindex="-1" id="insightsPanel">
+    <div class="offcanvas-header">
+      <h5 class="offcanvas-title"><i class="fa-solid fa-chart-pie me-2"></i>Insights</h5>
+      <button type="button" class="btn-close text-reset" data-bs-dismiss="offcanvas"></button>
+    </div>
+    <div class="offcanvas-body">
+      <div id="insightsSummary" class="mb-3 small text-muted">
+        No data yet.
+      </div>
+
+      <div class="insights-section-title">Issue breakdown</div>
+      <div class="d-flex flex-wrap gap-2 mb-2" id="issueBadges"></div>
+
+      <div class="insights-section-title">Average vitals</div>
+      <div class="d-flex flex-wrap gap-2 mb-2 small" id="avgBadges"></div>
+
+      <div class="insights-section-title">Vitals snapshot (Chart.js)</div>
+      <canvas id="avgChart" style="max-height: 160px;"></canvas>
+
+      <div class="insights-section-title mt-3">Issue distribution (Plotly)</div>
+      <div id="countsPlot" style="height: 180px;"></div>
+
+      <div class="insights-section-title mt-3">Machine risk (Plotly)</div>
+      <div id="machinePlot" style="height: 180px;"></div>
+
+      <div class="insights-section-title mt-3">Risk heatmap (Plotly)</div>
+      <div id="riskHeatmap" style="height: 180px;"></div>
+    </div>
+  </div>
+
+  <div class="modal fade" id="workerModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="workerModalTitle">Worker details</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <p><strong>Status:</strong> <span id="workerModalStatus"></span></p>
+          <p><strong>Machine:</strong> <span id="workerModalMachine"></span></p>
+          <p><strong>Location:</strong> <span id="workerModalLocation"></span></p>
+          <p><strong>Working Time:</strong> <span id="workerModalWorkTime"></span></p>
+          
+          <p><strong>Heart rate:</strong> <span id="workerModalHR"></span> bpm</p>
+          <p><strong>Fatigue:</strong> <span id="workerModalFatigue"></span>%</p>
+          <p><strong>Stress:</strong> <span id="workerModalStress"></span>%</p>
+          <p><strong>Cause:</strong> <span id="workerModalCause"></span></p>
+          <p class="small text-muted mb-0">
+            This view is based on the last 30-timestep window for this operator.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+  <script>
+    const fileInput = document.getElementById('fileInput');
+    const analyzeBtn = document.getElementById('analyzeBtn');
+    const statusText = document.getElementById('statusText');
+    const alertList = document.getElementById('alertList');
+    const alertsChip = document.getElementById('alertsChip');
+    const workersActiveChip = document.getElementById('workersActiveChip');
+    const workersContainer = document.getElementById('workersContainer');
+    const paginationContainer = document.getElementById('paginationContainer');
+    const noWorkersText = document.getElementById('noWorkersText');
+    const timeChip = document.getElementById('timeChip');
+    const insightsSummary = document.getElementById('insightsSummary');
+    const issueBadges = document.getElementById('issueBadges');
+    const avgBadges = document.getElementById('avgBadges');
+    const themeBtn = document.getElementById('themeToggleBtn');
+    const streamBtn = document.getElementById('streamBtn');
+    const pdfBtn = document.getElementById('pdfBtn');
+
+    let allWorkers = [];
+    let summaryData = null;
+    const pageSize = 10;
+    let currentPage = 1;
+    let streamInterval = null;
+
+    let avgChart = null; // Chart.js instance
+
+    function setTimeChip(timeStr) {
+      if (timeStr) {
+        timeChip.textContent = '⏰ ' + timeStr;
+      } else {
+        const now = new Date();
+        timeChip.textContent = '⏰ ' + now.toLocaleTimeString();
+      }
+    }
+    setTimeChip();
+
+    analyzeBtn.addEventListener('click', () => {
+      const file = fileInput.files[0];
+      if (!file) {
+        alert('Please select a CSV file first.');
+        return;
+      }
+
+      const formData = new FormData();
+      formData.append('file', file);
+
+      analyzeBtn.disabled = true;
+      statusText.textContent = 'Analyzing...';
+
+      fetch('/api/analyze', {
+        method: 'POST',
+        body: formData
+      })
+        .then(resp => resp.json())
+        .then(data => {
+          analyzeBtn.disabled = false;
+          statusText.textContent = '';
+
+          if (data.error) {
+            alert('Error: ' + data.error);
+            return;
+          }
+
+          renderDashboard(data);
+        })
+        .catch(err => {
+          console.error(err);
+          analyzeBtn.disabled = false;
+          statusText.textContent = 'Error occurred';
+        });
+    });
+
+    function renderDashboard(data) {
+      const { workers, alerts, meta, summary } = data;
+      allWorkers = workers;
+      summaryData = summary;
+      currentPage = 1;
+
+      workersActiveChip.textContent = `👷 ${meta.workers_active} workers`;
+      alertsChip.textContent = `⚠ ${meta.alerts_count} alerts`;
+      setTimeChip(meta.time);
+
+      renderAlerts(alerts);
+      renderPagination();
+      renderWorkersPage(currentPage);
+      renderInsights(summary);
+
+      noWorkersText.style.display = workers.length ? 'none' : 'block';
+    }
+
+    function renderAlerts(alerts) {
+      alertList.innerHTML = '';
+      if (!alerts.length) {
+        const div = document.createElement('div');
+        div.className = 'alert-row';
+        div.innerHTML = `
+          <div class="alert-left">
+            <i class="fa-solid fa-circle-check"></i>
+            No high-risk workers detected.
+          </div>
+          <div></div>
+        `;
+        alertList.appendChild(div);
+        return;
+      }
+
+      alerts.forEach(a => {
+        const div = document.createElement('div');
+        div.className = 'alert-row';
+        div.innerHTML = `
+          <div class="alert-left">
+            <i class="fa-solid fa-triangle-exclamation"></i>
+            ${a.message}
+          </div>
+          <div class="text-muted small">${a.time}</div>
+        `;
+        alertList.appendChild(div);
+      });
+    }
+
+    function renderPagination() {
+      paginationContainer.innerHTML = '';
+      const total = allWorkers.length;
+      if (!total) return;
+
+      const totalPages = Math.ceil(total / pageSize);
+      if (totalPages <= 1) return;
+
+      const nav = document.createElement('nav');
+      const ul = document.createElement('ul');
+      ul.className = 'pagination pagination-sm';
+
+      for (let p = 1; p <= totalPages; p++) {
+        const li = document.createElement('li');
+        li.className = 'page-item' + (p === currentPage ? ' active' : '');
+        const a = document.createElement('a');
+        a.className = 'page-link';
+        const start = (p - 1) * pageSize + 1;
+        const end = Math.min(p * pageSize, total);
+        a.textContent = `${start}-${end}`;
+        a.onclick = () => {
+          currentPage = p;
+          renderWorkersPage(currentPage);
+          renderPagination();
+        };
+        li.appendChild(a);
+        ul.appendChild(li);
+      }
+
+      nav.appendChild(ul);
+      paginationContainer.appendChild(nav);
+    }
+
+    function renderWorkersPage(page) {
+      workersContainer.innerHTML = '';
+
+      const start = (page - 1) * pageSize;
+      const end = Math.min(start + pageSize, allWorkers.length);
+      const slice = allWorkers.slice(start, end);
+
+      slice.forEach(w => {
+        const col = document.createElement('div');
+        col.className = 'col-md-6 col-xl-4';
+        // ADDED WORKING TIME BELOW in worker-footer
+        col.innerHTML = `
+          <div class="worker-card ${w.card_class}" onclick="openWorkerModal(${w.idx})">
+            <div class="d-flex justify-content-between align-items-start">
+              <div class="d-flex align-items-center">
+                <div class="avatar ${w.avatar_class} me-2">${w.initials}</div>
+                <div>
+                  <div class="worker-name">${w.name}</div>
+                  <div class="worker-role">${w.role}</div>
+                </div>
+              </div>
+              <div class="status-pill ${w.status_class}">
+                ${w.risk_tag}
+              </div>
+            </div>
+
+            <div class="metrics-row">
+              <div class="metric-box">
+                <div class="metric-value">${w.hr}</div>
+                <div class="metric-label">❤️ BPM</div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-value">${w.fatigue}%</div>
+                <div class="metric-label">⚡ Fatigue</div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-value">${w.stress}%</div>
+                <div class="metric-label">📈 Stress</div>
+              </div>
+            </div>
+
+            <div class="worker-footer">
+              <div><i class="fa-solid fa-location-dot me-1"></i>${w.location}</div>
+              <div><i class="fa-solid fa-clock me-1"></i> Working: ${w.work_time}</div>
+              <div><i class="fa-solid fa-gear me-1"></i>${w.machine}</div>
+              <div class="text-danger mt-1"><i class="fa-solid fa-circle-exclamation me-1"></i>${w.cause}</div>
+            </div>
+          </div>
+        `;
+        workersContainer.appendChild(col);
+      });
+    }
+
+    function renderInsights(summary) {
+      if (!summary) {
+        insightsSummary.textContent = 'No data yet.';
+        issueBadges.innerHTML = '';
+        avgBadges.innerHTML = '';
+        return;
+      }
+
+      const counts = summary.counts;
+      const averages = summary.averages;
+      const machines = summary.machines || [];
+      const series = summary.series || {};
+
+      const totalIssues =
+        counts.human +
+        counts.machine +
+        counts.environment +
+        counts.mixed +
+        counts.normal;
+
+      insightsSummary.textContent = `Total windows analysed: ${totalIssues}.`;
+
+      issueBadges.innerHTML = `
+        <span class="badge bg-danger-subtle text-danger-emphasis badge-pill">
+          Human: ${counts.human}
+        </span>
+        <span class="badge bg-warning-subtle text-warning-emphasis badge-pill">
+          Machine: ${counts.machine}
+        </span>
+        <span class="badge bg-info-subtle text-info-emphasis badge-pill">
+          Environment: ${counts.environment}
+        </span>
+        <span class="badge bg-secondary-subtle text-secondary-emphasis badge-pill">
+          Mixed: ${counts.mixed}
+        </span>
+        <span class="badge bg-success-subtle text-success-emphasis badge-pill">
+          Normal: ${counts.normal}
+        </span>
+      `;
+
+      avgBadges.innerHTML = `
+        <span class="badge bg-light text-dark badge-pill">HR avg: ${averages.hr}</span>
+        <span class="badge bg-light text-dark badge-pill">Stress avg: ${averages.stress}%</span>
+        <span class="badge bg-light text-dark badge-pill">Fatigue avg: ${averages.fatigue}%</span>
+      `;
+
+      renderAvgChart(averages);
+      renderCountsPlot(counts);
+      renderMachinePlot(machines);
+      renderRiskHeatmap(series.risk || []);
+    }
+
+    function renderAvgChart(averages) {
+      const ctx = document.getElementById('avgChart').getContext('2d');
+
+      if (avgChart) {
+        avgChart.destroy();
+      }
+
+      avgChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: ['HR', 'Stress', 'Fatigue'],
+          datasets: [{
+            label: 'Average values',
+            data: [averages.hr, averages.stress, averages.fatigue],
+            borderWidth: 1
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: {
+            legend: { display: false }
+          },
+          scales: {
+            y: { beginAtZero: true }
+          },
+          animation: {
+            duration: 500,
+            easing: 'easeOutQuart'
+          }
+        }
+      });
+    }
+
+    function renderCountsPlot(counts) {
+      const x = ['Human', 'Machine', 'Environment', 'Mixed', 'Normal'];
+      const y = [
+        counts.human,
+        counts.machine,
+        counts.environment,
+        counts.mixed,
+        counts.normal
+      ];
+
+      const data = [{
+        type: 'bar',
+        x: x,
+        y: y
+      }];
+
+      const layout = {
+        margin: { t: 10, r: 10, b: 40, l: 40 },
+        xaxis: { tickangle: -15 },
+        yaxis: { rangemode: 'tozero' }
+      };
+
+      Plotly.newPlot('countsPlot', data, layout, { displayModeBar: false });
+    }
+
+    function renderMachinePlot(machines) {
+      const div = document.getElementById('machinePlot');
+      if (!machines.length) {
+        div.innerHTML = '<div class="text-muted small">No machine data.</div>';
+        return;
+      }
+      const x = machines.map(m => m.machine_id);
+      const y = machines.map(m => m.avg_risk);
+
+      const data = [{
+        type: 'bar',
+        x: x,
+        y: y
+      }];
+
+      const layout = {
+        margin: { t: 10, r: 10, b: 40, l: 40 },
+        yaxis: { title: 'Avg risk', rangemode: 'tozero' }
+      };
+
+      Plotly.newPlot('machinePlot', data, layout, { displayModeBar: false });
+    }
+
+    function renderRiskHeatmap(riskArr) {
+      const div = document.getElementById('riskHeatmap');
+      if (!riskArr || !riskArr.length) {
+        div.innerHTML = '<div class="text-muted small">No risk series.</div>';
+        return;
+      }
+      const x = riskArr.map((_, i) => i + 1);
+      const z = [riskArr];
+
+      const data = [{
+        z: z,
+        x: x,
+        y: ['risk'],
+        type: 'heatmap'
+      }];
+
+      const layout = {
+        margin: { t: 10, r: 10, b: 40, l: 40 },
+        xaxis: { title: 'Window index' },
+        yaxis: { showticklabels: false }
+      };
+
+      Plotly.newPlot('riskHeatmap', data, layout, { displayModeBar: false });
+    }
+
+    // Worker modal
+    function openWorkerModal(idx) {
+      const w = allWorkers[idx];
+      if (!w) return;
+
+      document.getElementById('workerModalTitle').textContent = w.name;
+      document.getElementById('workerModalStatus').textContent = w.risk_tag;
+      document.getElementById('workerModalMachine').textContent = w.machine;
+      document.getElementById('workerModalLocation').textContent = w.location;
+      // ADDED WORKING TIME UPDATE BELOW
+      document.getElementById('workerModalWorkTime').textContent = w.work_time;
+      
+      document.getElementById('workerModalHR').textContent = w.hr;
+      document.getElementById('workerModalFatigue').textContent = w.fatigue;
+      document.getElementById('workerModalStress').textContent = w.stress;
+      document.getElementById('workerModalCause').textContent = w.cause;
+
+      const modal = new bootstrap.Modal(document.getElementById('workerModal'));
+      modal.show();
+    }
+    window.openWorkerModal = openWorkerModal; // expose to inline onclick
+
+    // DARK MODE TOGGLE
+    themeBtn.addEventListener("click", () => {
+      document.body.classList.toggle("dark");
+
+      if (document.body.classList.contains("dark")) {
+        themeBtn.innerHTML = `<i class="fa-solid fa-sun"></i>`;
+        themeBtn.classList.add("btn-light");
+        themeBtn.classList.remove("btn-dark");
+      } else {
+        themeBtn.innerHTML = `<i class="fa-solid fa-moon"></i>`;
+        themeBtn.classList.add("btn-dark");
+        themeBtn.classList.remove("btn-light");
+      }
+    });
+
+    // STREAMING MODE (simulate live)
+    streamBtn.addEventListener("click", () => {
+      if (streamInterval) {
+        clearInterval(streamInterval);
+        streamInterval = null;
+        streamBtn.classList.remove('btn-success');
+        streamBtn.classList.add('btn-outline-secondary');
+        streamBtn.innerHTML = `<i class="fa-solid fa-wifi"></i> Simulate Live`;
+        return;
+      }
+
+      if (!allWorkers.length) {
+        alert('Run an analysis first.');
+        return;
+      }
+
+      streamBtn.classList.add('btn-success');
+      streamBtn.classList.remove('btn-outline-secondary');
+      streamBtn.innerHTML = `<i class="fa-solid fa-wifi"></i> Streaming...`;
+
+      let p = 1;
+      const totalPages = Math.ceil(allWorkers.length / pageSize);
+
+      streamInterval = setInterval(() => {
+        currentPage = p;
+        renderWorkersPage(currentPage);
+        renderPagination();
+        p++;
+        if (p > totalPages) p = 1;
+      }, 3000);
+    });
+
+    // PDF download
+    pdfBtn.addEventListener('click', () => {
+      window.open('/alerts_pdf', '_blank');
+    });
+  </script>
+</body>
+</html>
